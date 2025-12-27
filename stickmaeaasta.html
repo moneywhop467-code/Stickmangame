@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nullifier Stick Fighter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', monospace;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: #e6e6e6;
+      min-height: 100vh;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    #game-container {
+      width: 100%;
+      max-width: 800px;
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 15px;
+      padding: 15px;
+      box-shadow: 0 0 30px rgba(106, 27, 154, 0.5);
+      border: 2px solid #6a1b9a;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #gold-counter {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #ffd700;
+      color: #8b4513;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 10;
+    }
+    
+    #gold-counter::before {
+      content: "💰";
+    }
+    
+    h1 {
+      text-align: center;
+      color: #ff758c;
+      margin: 10px 0 15px;
+      text-shadow: 0 0 10px rgba(255, 117, 140, 0.7);
+      font-size: 2.2em;
+    }
+    
+    .screen {
+      display: none;
+    }
+    
+    .active {
+      display: block;
+    }
+    
+    .character-select {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+    
+    .character-card {
+      background: rgba(106, 27, 154, 0.3);
+      border: 2px solid #6a1b9a;
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .character-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 0 15px rgba(186, 0, 255, 0.5);
+      background: rgba(106, 27, 154, 0.5);
+    }
+    
+    .character-card h2 {
+      color: #4fc3f7;
+      margin-bottom: 10px;
+    }
+    
+    .ascii-art {
+      font-family: monospace;
+      font-size: 16px;
+      line-height: 1.2;
+      margin: 10px 0;
+      text-align: center;
+      color: #e0f7fa;
+      white-space: pre;
+      font-weight: bold;
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    
+    .stat {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 5px;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+    
+    .stat-value {
+      color: #69f0ae;
+      font-weight: bold;
+    }
+    
+    /* Battle Arena Styles */
+    .battle-arena {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 10px;
+      padding: 15px;
+      margin: 15px 0;
+      position: relative;
+      min-height: 350px;
+      overflow: hidden;
+    }
+    
+    .ascii-battle {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      text-align: center;
+      min-width: 200px;
+      z-index: 10;
+      color: #69f0ae;
+    }
+    
+    .position-indicator {
+      text-align: center;
+      color: #4fc3f7;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    
+    .character-display {
+      display: flex;
+      justify-content: space-between;
+      margin: 15px 0;
+      min-height: 120px;
+      align-items: center;
+    }
+    
+    .sprite {
+      font-family: monospace;
+      font-size: 16px;
+      line-height: 1.3;
+      text-align: center;
+      white-space: pre;
+      transition: transform 0.3s ease;
+    }
+    
+    .warrior-sprite {
+      color: #ff758c !important;
+    }
+    
+    .ranger-sprite {
+      color: #4fc3f7 !important;
+    }
+    
+    .ronin-sprite {
+      color: #bdbdbd !important;
+    }
+    
+    .warden-sprite {
+      color: #448aff !important;
+    }
+    
+    .position-map {
+      text-align: center;
+      font-family: monospace;
+      font-size: 22px;
+      margin: 15px 0;
+      letter-spacing: 15px;
+      color: #bdbdbd;
+    }
+    
+    .position-marker {
+      color: #69f0ae;
+      font-weight: bold;
+    }
+    
+    .position-map span {
+      display: inline-block;
+      width: 40px;
+      text-align: center;
+    }
+    
+    .fighter-info {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    
+    .fighter {
+      width: 45%;
+      text-align: center;
+    }
+    
+    .fighter .name {
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    
+    .health-bar, .mana-bar {
+      height: 16px;
+      background: #424242;
+      border-radius: 8px;
+      margin: 4px 0;
+      overflow: hidden;
+    }
+    
+    .health-fill {
+      height: 100%;
+      background: linear-gradient(to right, #ff416c, #ff4b2b);
+      transition: width 0.5s;
+    }
+    
+    .mana-fill {
+      height: 100%;
+      background: linear-gradient(to right, #2193b0, #6dd5ed);
+      transition: width 0.5s;
+    }
+    
+    .battle-log {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 10px;
+      padding: 8px;
+      height: 80px;
+      overflow-y: auto;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    
+    .battle-log div {
+      margin: 3px 0;
+      padding: 2px;
+      border-left: 3px solid #6a1b9a;
+    }
+    
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    
+    .movement-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    
+    button {
+      background: linear-gradient(to bottom, #6a1b9a, #4a148c);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+      text-align: center;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: linear-gradient(to bottom, #8e24aa, #6a1b9a);
+      transform: scale(1.05);
+    }
+    
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    #timer {
+      text-align: center;
+      font-size: 22px;
+      color: #ff758c;
+      margin: 8px 0;
+      font-weight: bold;
+    }
+    
+    /* Shop Screen Styles */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+    
+    .upgrade-card {
+      background: rgba(106, 27, 154, 0.3);
+      border: 2px solid #6a1b9a;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    
+    .upgrade-card h3 {
+      color: #69f0ae;
+      margin-bottom: 8px;
+    }
+    
+    .cost {
+      color: #ffd700;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    
+    .shop-character-display {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    
+    .shop-character-display pre {
+      font-family: monospace;
+      font-size: 16px;
+      line-height: 1.3;
+      margin: 10px 0;
+      white-space: pre;
+    }
+    
+    .evolution-preview {
+      background: rgba(106, 27, 154, 0.3);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      display: none;
+    }
+    
+    .stat-bar {
+      height: 20px;
+      background: #424242;
+      border-radius: 10px;
+      margin: 8px 0;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .stat-fill {
+      height: 100%;
+      background: linear-gradient(to right, #69f0ae, #00e676);
+      transition: width 0.5s;
+    }
+    
+    .stat-label {
+      position: absolute;
+      top: 0;
+      left: 5px;
+      color: white;
+      font-size: 13px;
+      line-height: 20px;
+    }
+    
+    .stat-value-display {
+      position: absolute;
+      top: 0;
+      right: 5px;
+      color: white;
+      font-size: 13px;
+      line-height: 20px;
+    }
+    
+    /* Notifications & UI Elements */
+    .notification {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4fc3f7;
+      color: #1a1a2e;
+      padding: 15px 25px;
+      border-radius: 10px;
+      font-weight: bold;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .share-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #ff758c;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 55px;
+      height: 55px;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      z-index: 90;
+    }
+    
+    .share-btn:hover {
+      background: #ff5277;
+      transform: scale(1.1);
+    }
+    
+    .daily-challenge {
+      background: linear-gradient(45deg, #ff9a9e, #fad0c4);
+      color: #1a1a2e;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin: 12px 0;
+      font-weight: bold;
+    }
+    
+    .boss-unlock {
+      background: linear-gradient(45deg, #4fc3f7, #69f0ae);
+      color: #1a1a2e;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin: 12px 0;
+      font-weight: bold;
+    }
+    
+    /* Combo counter styling */
+    .combo-display {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 117, 140, 0.8);
+      color: white;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 20px;
+      z-index: 20;
+      animation: pulse 0.5s infinite alternate;
+    }
+    
+    @keyframes pulse {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.1); }
+    }
+    
+    /* Dodge indicator */
+    .dodge-indicator {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: bold;
+      color: #69f0ae;
+      z-index: 20;
+      animation: flash 0.3s infinite;
+    }
+    
+    @keyframes flash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    
+    /* Mobile dodge button */
+    #dodge-btn {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 50px;
+      font-size: 18px;
+      z-index: 100;
+      background: #69f0ae;
+      color: #1a1a2e;
+      font-weight: bold;
+      display: none;
+    }
+    
+    /* Mobile movement controls */
+    .mobile-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      display: none;
+      z-index: 100;
+    }
+    
+    .mobile-dpad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 5px;
+      width: 120px;
+      height: 120px;
+    }
+    
+    .dpad-btn {
+      background: rgba(106, 27, 154, 0.7);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+    }
+    
+    .mobile-only { 
+      display: none; 
+    }
+    
+    @media (hover: none) { 
+      .mobile-only { 
+        display: block; 
+      }
+      
+      .mobile-controls {
+        display: block;
+      }
+    }
+    
+    @media (max-width: 600px) {
+      .character-select {
+        grid-template-columns: 1fr;
+      }
+      
+      .fighter-info {
+        flex-direction: column;
+        gap: 15px;
+      }
+      
+      .fighter {
+        width: 100%;
+      }
+      
+      .character-display {
+        flex-direction: column;
+        gap: 20px;
+      }
+      
+      .actions, .movement-controls {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    /* Screen shake animation */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    
+    .shake {
+      animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+      animation-fill-mode: forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="gold-counter">100</div>
+    
+    <h1>NULLIFIER STICK FIGHTER</h1>
+    
+    <!-- Main Menu -->
+    <div id="menu-screen" class="screen active">
+      <div class="daily-challenge">⭐ DAILY LOGIN BONUS: Win battles for extra gold!</div>
+      
+      <h2>Select Your Fighter</h2>
+      <div class="character-select">
+        <div class="character-card" data-char="warrior">
+          <h2>Nullifier Warrior</h2>
+          <div class="ascii-art">
+    (•_•)
+    /|\ 
+     | |
+    / | \
+   0  |  0
+          </div>
+          <div class="stats">
+            <div class="stat">HP: <span class="stat-value">100</span></div>
+            <div class="stat">ATK: <span class="stat-value">15</span></div>
+            <div class="stat">SPD: <span class="stat-value">10</span></div>
+            <div class="stat">WINS: <span class="stat-value">0</span></div>
+          </div>
+          <p>Wielder of dimensional energy blades</p>
+        </div>
+        
+        <div class="character-card" data-char="ranger">
+          <h2>Zephyr Ranger</h2>
+          <div class="ascii-art">
+    →_→
+    / \ 
+   |   |
+    \_/
+    ) (
+          </div>
+          <div class="stats">
+            <div class="stat">HP: <span class="stat-value">80</span></div>
+            <div class="stat">ATK: <span class="stat-value">12</span></div>
+            <div class="stat">SPD: <span class="stat-value">18</span></div>
+            <div class="stat">WINS: <span class="stat-value">0</span></div>
+          </div>
+          <p>Master of atmospheric pressure techniques</p>
+        </div>
+      </div>
+      
+      <div style="margin-top: 15px; text-align: center;">
+        <button id="shop-btn">Visit Upgrade Shop</button>
+      </div>
+    </div>
+    
+    <!-- Battle Screen -->
+    <div id="battle-screen" class="screen">
+      <div class="battle-arena">
+        <div class="ascii-battle" id="battle-animation"></div>
+        <div class="combo-display" id="combo-display" style="display: none;"></div>
+        <div class="dodge-indicator" id="dodge-indicator" style="display: none;">←[DODGE]→</div>
+        
+        <div class="position-indicator">LEFT -- MID -- RIGHT</div>
+        <div class="character-display">
+          <div id="player-sprite" class="sprite warrior-sprite"></div>
+          <div id="enemy-sprite" class="sprite ronin-sprite"></div>
+        </div>
+        
+        <div class="position-map">
+          <span id="left-pos">L</span><span id="mid-pos">M</span><span id="right-pos">R</span>
+        </div>
+        
+        <div class="fighter-info">
+          <div class="fighter" id="player-fighter">
+            <div class="name">Nullifier Warrior</div>
+            <div class="health-bar">
+              <div class="health-fill" id="player-health" style="width: 100%"></div>
+            </div>
+            <div class="mana-bar">
+              <div class="mana-fill" id="player-mana" style="width: 100%"></div>
+            </div>
+          </div>
+          
+          <div class="fighter" id="enemy-fighter">
+            <div class="name">Phantom Ronin</div>
+            <div class="health-bar">
+              <div class="health-fill" id="enemy-health" style="width: 100%"></div>
+            </div>
+            <div class="mana-bar">
+              <div class="mana-fill" id="enemy-mana" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+        
+        <div id="timer">3</div>
+        <div class="battle-log" id="battle-log"></div>
+        
+        <div class="movement-controls" id="move-buttons">
+          <button id="move-left">Move Left</button>
+          <button id="dash">Dash</button>
+          <button id="move-right">Move Right</button>
+        </div>
+        
+        <div class="actions" id="attack-buttons"></div>
+      </div>
+      
+      <button id="back-to-menu">Back to Menu</button>
+    </div>
+    
+    <!-- Shop Screen -->
+    <div id="shop-screen" class="screen">
+      <h2>Upgrade Shop</h2>
+      <p>Earn gold by winning battles! Evolve at 100 wins!</p>
+      
+      <div class="shop-character-display">
+        <h3>YOUR FIGHTER:</h3>
+        <pre id="shop-character-sprite">
+    (•_•)
+    /|\ 
+     | |
+    / | \
+   0  |  0
+        </pre>
+        <div class="stat-bars">
+          <div class="stat-bar">
+            <div class="stat-fill" id="shop-hp-fill" style="width: 40%"></div>
+            <div class="stat-label">HP</div>
+            <div class="stat-value-display" id="shop-hp-value">40/100</div>
+          </div>
+          <div class="stat-bar">
+            <div class="stat-fill" id="shop-atk-fill" style="width: 60%"></div>
+            <div class="stat-label">ATK</div>
+            <div class="stat-value-display" id="shop-atk-value">15</div>
+          </div>
+          <div class="stat-bar">
+            <div class="stat-fill" id="shop-spd-fill" style="width: 40%"></div>
+            <div class="stat-label">SPD</div>
+            <div class="stat-value-display" id="shop-spd-value">10</div>
+          </div>
+        </div>
+        
+        <div class="evolution-preview" id="evolution-preview">
+          <h4>EVOLVED FORM:</h4>
+          <pre id="evolved-sprite">
+    (★_★)
+    /|\ 
+     | |
+    / | \
+   ★  |  ★
+          </pre>
+        </div>
+      </div>
+      
+      <div class="shop-grid">
+        <div class="upgrade-card">
+          <h3>+10 HP</h3>
+          <p>Increases maximum health</p>
+          <div class="cost">Cost: 20 gold</div>
+          <button class="upgrade-btn" data-type="hp">Upgrade</button>
+        </div>
+        
+        <div class="upgrade-card">
+          <h3>+5 Attack</h3>
+          <p>Increases damage output</p>
+          <div class="cost">Cost: 30 gold</div>
+          <button class="upgrade-btn" data-type="attack">Upgrade</button>
+        </div>
+        
+        <div class="upgrade-card">
+          <h3>+3 Speed</h3>
+          <p>Increases action speed</p>
+          <div class="cost">Cost: 25 gold</div>
+          <button class="upgrade-btn" data-type="speed">Upgrade</button>
+        </div>
+        
+        <div class="upgrade-card">
+          <h3>Evolution</h3>
+          <p id="evolution-status">Requires 100 wins</p>
+          <div class="cost">Cost: 200 gold</div>
+          <button id="evolve-btn" disabled>Evolve</button>
+        </div>
+      </div>
+      
+      <button id="menu-from-shop">Back to Menu</button>
+    </div>
+  </div>
+  
+  <button class="share-btn" id="share-btn">📤</button>
+  <button id="dodge-btn" class="mobile-only">DODGE!</button>
+  
+  <div class="mobile-controls mobile-only">
+    <div class="mobile-dpad">
+      <button class="dpad-btn" id="dpad-left">←</button>
+      <button class="dpad-btn" id="dpad-right">→</button>
+      <button class="dpad-btn" id="dpad-dash">⚡</button>
+      <div></div>
+    </div>
+  </div>
+  
+  <div class="notification" id="notification">Notification</div>
+  
+  <script>
+    // Game state with new properties
+    const gameState = {
+      gold: 100,
+      comboCounter: 0,
+      lastLogin: Date.now(),
+      bossUnlocked: false,
+      dodgeWindowActive: false,
+      characters: [
+        { 
+          id: 'warrior', 
+          name: 'Nullifier Warrior',
+          hp: 100, maxHp: 100,
+          attack: 15,
+          speed: 10,
+          mana: 30, maxMana: 30,
+          level: 1,
+          wins: 0,
+          evolved: false,
+          position: "middle", // "left", "middle", "right"
+          moves: [
+            { name: 'Quick Jab', dmg: 8, cost: 0, description: 'A swift strike' },
+            { name: 'Shield Bash', dmg: 5, cost: 0, stun: true, description: 'Chance to stun opponent' },
+            { name: 'Dimensional Sever', dmg: 25, cost: 20, ignoreDef: true, description: 'Powerful dimensional energy slash' }
+          ],
+          asciiSprites: {
+            idle: [
+              "    (•_•)    ",
+              "    /|\\     ",
+              "     | |    ",
+              "    / | \\  ",
+              "   0  |  0  "
+            ],
+            attack: [
+              "    (•_•)>   ",
+              "    /|\\     ",
+              "     |X|    ",
+              "    / | \\  ",
+              "   0  |  0  "
+            ],
+            evolved: [
+              "    (★_★)    ",
+              "    /|\\     ",
+              "     | |    ",
+              "    / | \\  ",
+              "   ★  |  ★  "
+            ],
+            evolvedAttack: [
+              "    (★_★)>   ",
+              "    /|\\     ",
+              "     |X|    ",
+              "    / | \\  ",
+              "   ★  |  ★  "
+            ]
+          }
+        },
+        { 
+          id: 'ranger', 
+          name: 'Zephyr Ranger',
+          hp: 80, maxHp: 80,
+          attack: 12,
+          speed: 18,
+          mana: 30, maxMana: 30,
+          level: 1,
+          wins: 0,
+          evolved: false,
+          position: "middle", // "left", "middle", "right"
+          moves: [
+            { name: 'Leg Sweep', dmg: 7, cost: 0, debuff: 'speed', description: 'Reduces enemy speed' },
+            { name: 'Rapid Arrows', dmg: 10, cost: 0, hits: 2, description: 'Two quick shots' },
+            { name: 'Spiral Gale', dmg: 22, cost: 20, aoe: true, description: 'Atmospheric pressure vortex' }
+          ],
+          asciiSprites: {
+            idle: [
+              "    →_→      ",
+              "    / \\     ",
+              "   |   |    ",
+              "    \\_/     ",
+              "    ) (     "
+            ],
+            attack: [
+              "    →_→====> ",
+              "    / \\     ",
+              "   |   |    ",
+              "    \\_/     ",
+              "    ) (     "
+            ],
+            evolved: [
+              "    →_→ (^★^)",
+              "    / \\     ",
+              "   |   |    ",
+              "    \\_/     ",
+              "   ^^ ^^    "
+            ],
+            evolvedAttack: [
+              " →_→====> (^★^)",
+              "    / \\     ",
+              "   |   |    ",
+              "    \\_/     ",
+              "   ^^ ^^    "
+            ]
+          }
+        }
+      ],
+      enemies: [
+        {
+          id: 'ronin',
+          name: 'Phantom Ronin',
+          hp: 90, maxHp: 90,
+          attack: 10,
+          speed: 15,
+          mana: 20, maxMana: 20,
+          level: 1,
+          position: "middle",
+          moves: [
+            { name: 'Blade Rush', dmg: 9, cost: 0 },
+            { name: 'Phantom Fade', dmg: 0, cost: 10, escape: true }
+          ],
+          asciiSprites: {
+            idle: [
+              "   (•_•)    ",
+              "   /|\\     ",
+              "    | |    ",
+              "   / | \\  ",
+              "  o  |  o  "
+            ],
+            attack: [
+              "   (•_•)>   ",
+              "   /|\\     ",
+              "    |X|    ",
+              "   / | \\  ",
+              "  o  |  o  "
+            ]
+          }
+        },
+        {
+          id: 'warden',
+          name: 'Tidal Warden',
+          hp: 200, maxHp: 200,
+          attack: 18,
+          speed: 8,
+          mana: 40, maxMana: 40,
+          level: 5,
+          position: "middle",
+          moves: [
+            { name: 'Tidal Slash', dmg: 15, cost: 0 },
+            { name: 'Aqua Prison', dmg: 0, cost: 25, trap: true }
+          ],
+          asciiSprites: {
+            idle: [
+              "   (🌊_🌊)   ",
+              "   /|\\     ",
+              "    | |    ",
+              "   / | \\  ",
+              "  ~  |  ~  "
+            ],
+            attack: [
+              "   (🌊_🌊)>  ",
+              "   /|\\     ",
+              "    |X|    ",
+              "   / | \\  ",
+              "  ~  |  ~  "
+            ]
+          }
+        }
+      ],
+      battleLog: [],
+      currentTurn: 'player',
+      playerChoice: null,
+      timer: 3,
+      timerInterval: null,
+      selectedCharacter: null,
+      currentEnemy: null, // FIXED: Store current enemy in game state
+      battleActive: false,
+      lastBattleResult: null,
+      lastComboCount: 0,
+      positionModifiers: {
+        damageMod: 1.0,
+        dodgeChance: 0.25
+      }
+    };
+    
+    // DOM Elements
+    const gameContainer = document.getElementById('game-container');
+    const goldCounter = document.getElementById('gold-counter');
+    const battleScreen = document.getElementById('battle-screen');
+    const menuScreen = document.getElementById('menu-screen');
+    const shopScreen = document.getElementById('shop-screen');
+    const playerHealthBar = document.getElementById('player-health');
+    const playerManaBar = document.getElementById('player-mana');
+    const enemyHealthBar = document.getElementById('enemy-health');
+    const enemyManaBar = document.getElementById('enemy-mana');
+    const battleLog = document.getElementById('battle-log');
+    const playerSprite = document.getElementById('player-sprite');
+    const enemySprite = document.getElementById('enemy-sprite');
+    const leftPos = document.getElementById('left-pos');
+    const midPos = document.getElementById('mid-pos');
+    const rightPos = document.getElementById('right-pos');
+    const attackButtons = document.getElementById('attack-buttons');
+    const moveLeftBtn = document.getElementById('move-left');
+    const moveRightBtn = document.getElementById('move-right');
+    const dashBtn = document.getElementById('dash');
+    const timerDisplay = document.getElementById('timer');
+    const notification = document.getElementById('notification');
+    const shareBtn = document.getElementById('share-btn');
+    const evolutionStatus = document.getElementById('evolution-status');
+    const comboDisplay = document.getElementById('combo-display');
+    const dodgeIndicator = document.getElementById('dodge-indicator');
+    const dodgeBtn = document.getElementById('dodge-btn');
+    const shopCharacterSprite = document.getElementById('shop-character-sprite');
+    const evolvedSprite = document.getElementById('evolved-sprite');
+    const evolutionPreview = document.getElementById('evolution-preview');
+    const shopHpFill = document.getElementById('shop-hp-fill');
+    const shopAtkFill = document.getElementById('shop-atk-fill');
+    const shopSpdFill = document.getElementById('shop-spd-fill');
+    const shopHpValue = document.getElementById('shop-hp-value');
+    const shopAtkValue = document.getElementById('shop-atk-value');
+    const shopSpdValue = document.getElementById('shop-spd-value');
+    const battleAnimation = document.getElementById('battle-animation'); // FIXED: Restored DOM element
+    
+    // Mobile controls
+    const dpadLeft = document.getElementById('dpad-left');
+    const dpadRight = document.getElementById('dpad-right');
+    const dpadDash = document.getElementById('dpad-dash');
+    
+    // Audio context for sound effects
+    let audioContext;
+    
+    // Initialize audio context on user interaction
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+    
+    // Play sound effect
+    function playSound(frequency, duration, type = 'sine') {
+      try {
+        initAudio();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        gainNode.gain.value = 0.3;
+        
+        oscillator.start();
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration / 1000);
+        oscillator.stop(audioContext.currentTime + duration / 1000);
+      } catch (e) {
+        // Ignore if audio not supported
+      }
+    }
+    
+    // Play dodge sound
+    function playDodgeSound() {
+      playSound(880, 50, 'triangle');
+    }
+    
+    // Play sword clash sound
+    function playSwordSound() {
+      playSound(440, 100, 'sine');
+    }
+    
+    // Play evolution sound
+    function playEvolutionSound() {
+      try {
+        initAudio();
+        const frequencies = [200, 300, 400, 500, 600, 700, 800];
+        frequencies.forEach((freq, i) => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          
+          oscillator.type = 'sine';
+          oscillator.frequency.value = freq;
+          gainNode.gain.value = 0.2;
+          
+          oscillator.start(audioContext.currentTime + i * 0.1);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + i * 0.1 + 0.2);
+          oscillator.stop(audioContext.currentTime + i * 0.1 + 0.2);
+        });
+      } catch (e) {
+        // Ignore if audio not supported
+      }
+    }
+    
+    // Show evolution sequence
+    function showEvolutionSequence(char) {
+      const sequence = [
+        `( ͡° ͜ʖ ͡°)`,
+        `( ͡° ͜ʖ ͡°) → ★`,
+        `( ͡° ͜ʖ ͡°) → ★ → ${char.evolved ? char.asciiSprites.evolved.join('\n') : char.asciiSprites.idle.join('\n')}`
+      ];
+      
+      let step = 0;
+      playerSprite.innerHTML = sequence[step];
+      playEvolutionSound();
+      
+      const interval = setInterval(() => {
+        step++;
+        if (step < sequence.length) {
+          playerSprite.innerHTML = sequence[step];
+          // Add color flashing effect
+          playerSprite.style.color = step % 2 ? '#ff758c' : '#4fc3f7';
+        } else {
+          clearInterval(interval);
+          setTimeout(() => {
+            playerSprite.style.color = '';
+            renderCharacterSprites();
+          }, 1000);
+        }
+      }, 500);
+    }
+    
+    // Update combo display
+    function updateComboDisplay() {
+      if (gameState.comboCounter >= 3) {
+        comboDisplay.textContent = `x${gameState.comboCounter}!`;
+        comboDisplay.style.display = 'block';
+      } else {
+        comboDisplay.style.display = 'none';
+      }
+    }
+    
+    // Initialize game
+    function init() {
+      // Load saved game if exists
+      const savedGame = localStorage.getItem('nullifierStickFighter');
+      if (savedGame) {
+        const savedState = JSON.parse(savedGame);
+        Object.assign(gameState, savedState);
+        // Ensure new properties exist
+        if (gameState.comboCounter === undefined) gameState.comboCounter = 0;
+        if (gameState.lastLogin === undefined) gameState.lastLogin = Date.now();
+        if (gameState.bossUnlocked === undefined) gameState.bossUnlocked = false;
+        if (gameState.dodgeWindowActive === undefined) gameState.dodgeWindowActive = false;
+        if (gameState.lastComboCount === undefined) gameState.lastComboCount = 0;
+        if (gameState.positionModifiers === undefined) {
+          gameState.positionModifiers = { damageMod: 1.0, dodgeChance: 0.25 };
+        }
+        
+        // Ensure positions exist
+        gameState.characters.forEach(char => {
+          if (char.position === undefined) char.position = "middle";
+        });
+        gameState.enemies.forEach(enemy => {
+          if (enemy.position === undefined) enemy.position = "middle";
+        });
+        
+        updateGoldCounter();
+        updateCharacterStats();
+        checkEvolutionStatus();
+      }
+      
+      // Check daily login bonus
+      checkDailyLogin();
+      
+      // Event listeners
+      document.querySelectorAll('.character-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const charId = card.getAttribute('data-char');
+          gameState.selectedCharacter = gameState.characters.find(c => c.id === charId);
+          startBattle();
+        });
+      });
+      
+      document.getElementById('shop-btn').addEventListener('click', showShop);
+      document.getElementById('menu-from-shop').addEventListener('click', showMenu);
+      document.getElementById('back-to-menu').addEventListener('click', showMenu);
+      
+      document.querySelectorAll('.upgrade-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-type');
+          upgradeStat(type);
+        });
+      });
+      
+      document.getElementById('evolve-btn').addEventListener('click', evolveCharacter);
+      shareBtn.addEventListener('click', generateBattleReplay);
+      
+      // Movement buttons
+      moveLeftBtn.addEventListener('click', () => moveCharacter('left'));
+      moveRightBtn.addEventListener('click', () => moveCharacter('right'));
+      dashBtn.addEventListener('click', () => dash());
+      
+      // Mobile controls
+      dpadLeft.addEventListener('click', () => moveCharacter('left'));
+      dpadRight.addEventListener('click', () => moveCharacter('right'));
+      dpadDash.addEventListener('click', () => dash());
+      
+      // Dodge mechanics
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && gameState.dodgeWindowActive) {
+          dodgeAttack();
+        }
+      });
+      
+      dodgeBtn.addEventListener('click', () => {
+        if (gameState.dodgeWindowActive) {
+          dodgeAttack();
+        }
+      });
+      
+      // Check boss unlock
+      checkBossUnlock();
+      
+      // Evolve button hover
+      document.getElementById('evolve-btn').addEventListener('mouseenter', () => {
+        if (gameState.selectedCharacter && gameState.selectedCharacter.evolved) {
+          return;
+        }
+        evolutionPreview.style.display = 'block';
+      });
+      
+      document.getElementById('evolve-btn').addEventListener('mouseleave', () => {
+        evolutionPreview.style.display = 'none';
+      });
+    }
+    
+    // Update gold display
+    function updateGoldCounter() {
+      goldCounter.textContent = gameState.gold;
+    }
+    
+    // Update character stats in menu
+    function updateCharacterStats() {
+      gameState.characters.forEach(char => {
+        const card = document.querySelector(`.character-card[data-char="${char.id}"]`);
+        card.querySelector('.stat-value:nth-child(1)').textContent = char.hp;
+        card.querySelector('.stat-value:nth-child(2)').textContent = char.attack;
+        card.querySelector('.stat-value:nth-child(3)').textContent = char.speed;
+        card.querySelector('.stat-value:nth-child(4)').textContent = char.wins;
+      });
+    }
+    
+    // Update shop character display
+    function updateShopCharacterDisplay() {
+      if (!gameState.selectedCharacter) return;
+      
+      const char = gameState.selectedCharacter;
+      const sprite = char.evolved ? char.asciiSprites.evolved : char.asciiSprites.idle;
+      shopCharacterSprite.textContent = sprite.join('\n');
+      
+      // Update stat bars
+      shopHpFill.style.width = `${(char.hp / char.maxHp) * 100}%`;
+      shopAtkFill.style.width = `${Math.min(100, (char.attack / 30) * 100)}%`;
+      shopSpdFill.style.width = `${Math.min(100, (char.speed / 30) * 100)}%`;
+      
+      shopHpValue.textContent = `${char.hp}/${char.maxHp}`;
+      shopAtkValue.textContent = char.attack;
+      shopSpdValue.textContent = char.speed;
+      
+      // Update evolved sprite
+      if (char.id === 'warrior') {
+        evolvedSprite.textContent = [
+          "    (★_★)    ",
+          "    /|\\     ",
+          "     | |    ",
+          "    / | \\  ",
+          "   ★  |  ★  "
+        ].join('\n');
+      } else {
+        evolvedSprite.textContent = [
+          "    →_→ (^★^)",
+          "    / \\     ",
+          "   |   |    ",
+          "    \\_/     ",
+          "   ^^ ^^    "
+        ].join('\n');
+      }
+    }
+    
+    // Show notification
+    function showNotification(message) {
+      notification.textContent = message;
+      notification.style.opacity = 1;
+      setTimeout(() => {
+        notification.style.opacity = 0;
+      }, 3000);
+    }
+    
+    // Show menu screen
+    function showMenu() {
+      battleScreen.classList.remove('active');
+      shopScreen.classList.remove('active');
+      menuScreen.classList.add('active');
+      dodgeIndicator.style.display = 'none';
+      comboDisplay.style.display = 'none';
+    }
+    
+    // Show shop screen
+    function showShop() {
+      menuScreen.classList.remove('active');
+      battleScreen.classList.remove('active');
+      shopScreen.classList.add('active');
+      checkEvolutionStatus();
+      updateShopCharacterDisplay();
+    }
+    
+    // Check evolution status
+    function checkEvolutionStatus() {
+      const totalWins = gameState.characters.reduce((sum, char) => sum + char.wins, 0);
+      const selected = gameState.characters.find(c => c.id === gameState.selectedCharacter?.id);
+      const charWins = selected ? selected.wins : 0;
+      
+      if (totalWins >= 100 && charWins >= 5) {
+        evolutionStatus.textContent = "Ready to evolve!";
+        document.getElementById('evolve-btn').disabled = false;
+      } else {
+        const winsNeeded = Math.max(0, 100 - totalWins);
+        const charWinsNeeded = selected ? Math.max(0, 5 - charWins) : 0;
+        evolutionStatus.textContent = `Need ${winsNeeded} total wins, ${charWinsNeeded} with this character`;
+        document.getElementById('evolve-btn').disabled = true;
+      }
+    }
+    
+    // Check boss unlock
+    function checkBossUnlock() {
+      const totalWins = gameState.characters.reduce((sum, char) => sum + char.wins, 0);
+      if (totalWins >= 10 && !gameState.bossUnlocked) {
+        gameState.bossUnlocked = true;
+        showNotification("BOSS UNLOCKED! Tidal Warden appears!");
+        saveGame();
+      }
+    }
+    
+    // Check daily login
+    function checkDailyLogin() {
+      const today = new Date().toDateString();
+      const lastLoginDate = new Date(gameState.lastLogin).toDateString();
+      
+      if (lastLoginDate !== today) {
+        // Calculate bonus
+        const totalWins = gameState.characters.reduce((sum, char) => sum + char.wins, 0);
+        const bonus = Math.min(50, totalWins * 5);
+        gameState.gold += bonus;
+        gameState.lastLogin = Date.now();
+        updateGoldCounter();
+        showNotification(`+${bonus} gold daily reward!`);
+        saveGame();
+      }
+    }
+    
+    // Upgrade character stat
+    function upgradeStat(statType) {
+      const char = gameState.selectedCharacter;
+      if (!char) {
+        showNotification("Select a character first!");
+        return;
+      }
+      
+      const costs = { hp: 20, attack: 30, speed: 25 };
+      const cost = costs[statType];
+      
+      if (gameState.gold < cost) {
+        showNotification("Not enough gold!");
+        return;
+      }
+      
+      gameState.gold -= cost;
+      updateGoldCounter();
+      
+      if (statType === 'hp') {
+        char.hp += 10;
+        char.maxHp += 10;
+      } else if (statType === 'attack') {
+        char.attack += 5;
+      } else if (statType === 'speed') {
+        char.speed += 3;
+      }
+      
+      saveGame();
+      showNotification(`Upgraded ${statType.toUpperCase()}!`);
+      updateCharacterStats();
+      updateShopCharacterDisplay();
+    }
+    
+    // Evolve character
+    function evolveCharacter() {
+      const char = gameState.selectedCharacter;
+      if (!char || char.evolved) return;
+      
+      if (gameState.gold < 200) {
+        showNotification("Not enough gold!");
+        return;
+      }
+      
+      const totalWins = gameState.characters.reduce((sum, c) => sum + c.wins, 0);
+      if (totalWins < 100 || char.wins < 5) {
+        showNotification("Not enough wins!");
+        return;
+      }
+      
+      gameState.gold -= 200;
+      updateGoldCounter();
+      
+      // Apply evolution
+      char.evolved = true;
+      char.hp = Math.floor(char.hp * 1.5);
+      char.maxHp = Math.floor(char.maxHp * 1.5);
+      char.attack = Math.floor(char.attack * 1.5);
+      char.speed = Math.floor(char.speed * 1.5);
+      char.mana = Math.floor(char.mana * 1.5);
+      char.maxMana = Math.floor(char.maxMana * 1.5);
+      
+      // Add new special move
+      if (char.id === 'warrior') {
+        char.moves.push({ 
+          name: 'Void Cleaver', 
+          dmg: 35, 
+          cost: 25, 
+          ignoreDef: true, 
+          description: 'Tears through dimensions' 
+        });
+      } else if (char.id === 'ranger') {
+        char.moves.push({ 
+          name: 'Tempest Barrage', 
+          dmg: 30, 
+          cost: 25, 
+          aoe: true, 
+          hits: 3, 
+          description: 'Summon atmospheric storm' 
+        });
+      }
+      
+      // Show evolution sequence
+      showEvolutionSequence(char);
+      
+      saveGame();
+      showNotification(`${char.name} evolved!`);
+      updateCharacterStats();
+      updateShopCharacterDisplay();
+    }
+    
+    // Start battle
+    function startBattle() {
+      if (!gameState.selectedCharacter) {
+        showNotification("Select a character first!");
+        return;
+      }
+      
+      // Reset positions
+      gameState.selectedCharacter.position = "middle";
+      
+      // Select enemy based on wins - FIXED: Store current enemy in game state
+      const totalWins = gameState.characters.reduce((sum, char) => sum + char.wins, 0);
+      let enemy;
+      
+      if (gameState.bossUnlocked && totalWins >= 10 && Math.random() > 0.7) {
+        enemy = gameState.enemies.find(e => e.id === 'warden');
+        enemy.position = "middle";
+      } else {
+        enemy = gameState.enemies.find(e => e.id === 'ronin');
+        enemy.position = "middle";
+      }
+      
+      // Store current enemy to prevent changes during battle
+      gameState.currentEnemy = enemy;
+      
+      // Reset battle state
+      const player = gameState.selectedCharacter;
+      
+      player.hp = player.maxHp;
+      player.mana = player.maxMana;
+      enemy.hp = enemy.maxHp;
+      enemy.mana = enemy.maxMana;
+      
+      gameState.battleActive = true;
+      gameState.battleLog = [];
+      gameState.currentTurn = 'player';
+      gameState.playerChoice = null;
+      gameState.timer = 3;
+      gameState.comboCounter = 0;
+      gameState.dodgeWindowActive = false;
+      
+      // Update UI
+      document.getElementById('player-fighter').querySelector('.name').textContent = player.name;
+      document.getElementById('enemy-fighter').querySelector('.name').textContent = enemy.name;
+      
+      // Set character classes for coloring
+      playerSprite.className = `sprite ${player.id}-sprite`;
+      enemySprite.className = `sprite ${enemy.id}-sprite`;
+      
+      updateHealthBars();
+      renderBattleLog();
+      renderCharacterSprites();
+      updatePositionMarkers();
+      renderMoveButtons();
+      startTimer();
+      
+      // Switch to battle screen
+      menuScreen.classList.remove('active');
+      battleScreen.classList.add('active');
+      comboDisplay.style.display = 'none';
+      dodgeIndicator.style.display = 'none';
+      battleAnimation.innerHTML = ""; // Clear any previous animation
+    }
+    
+    // Render character sprites
+    function renderCharacterSprites() {
+      const player = gameState.selectedCharacter;
+      const enemy = gameState.currentEnemy; // FIXED: Use stored enemy
+      
+      // Player sprite
+      const playerSpriteArr = player.evolved ? player.asciiSprites.evolved : player.asciiSprites.idle;
+      playerSprite.textContent = playerSpriteArr.join('\n');
+      
+      // Enemy sprite
+      enemySprite.textContent = enemy.asciiSprites.idle.join('\n');
+    }
+    
+    // Update position markers - FIXED: Handle overlapping positions
+    function updatePositionMarkers() {
+      // Reset all markers
+      leftPos.textContent = "L";
+      midPos.textContent = "M";
+      rightPos.textContent = "R";
+      
+      // Player position
+      const playerPos = gameState.selectedCharacter.position;
+      const enemyPos = gameState.currentEnemy.position; // FIXED: Use stored enemy
+      
+      if (playerPos === "left") leftPos.innerHTML = enemyPos === "left" ? "P/E" : "P";
+      if (playerPos === "middle") midPos.innerHTML = enemyPos === "middle" ? "P/E" : "P";
+      if (playerPos === "right") rightPos.innerHTML = enemyPos === "right" ? "P/E" : "P";
+      
+      // Enemy position (only if not already shown with player)
+      if (enemyPos === "left" && playerPos !== "left") leftPos.innerHTML = "E";
+      if (enemyPos === "middle" && playerPos !== "middle") midPos.innerHTML = "E";
+      if (enemyPos === "right" && playerPos !== "right") rightPos.innerHTML = "E";
+    }
+    
+    // Update health and mana bars - FIXED: Corrected typo
+    function updateHealthBars() {
+      const player = gameState.selectedCharacter; // FIXED: Correct variable name
+      const enemy = gameState.currentEnemy; // FIXED: Use stored enemy
+      
+      playerHealthBar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+      playerManaBar.style.width = `${(player.mana / player.maxMana) * 100}%`;
+      enemyHealthBar.style.width = `${(enemy.hp / enemy.maxHp) * 100}%`;
+      enemyManaBar.style.width = `${(enemy.mana / enemy.maxMana) * 100}%`;
+    }
+    
+    // Render battle log
+    function renderBattleLog() {
+      battleLog.innerHTML = '';
+      gameState.battleLog.forEach(entry => {
+        const logEntry = document.createElement('div');
+        logEntry.textContent = entry;
+        battleLog.appendChild(logEntry);
+      });
+      battleLog.scrollTop = battleLog.scrollHeight;
+    }
+    
+    // Render move buttons
+    function renderMoveButtons() {
+      attackButtons.innerHTML = '';
+      const player = gameState.selectedCharacter;
+      
+      player.moves.forEach(move => {
+        const button = document.createElement('button');
+        button.textContent = `${move.name} (${move.cost} MP)`;
+        button.disabled = player.mana < move.cost;
+        button.addEventListener('click', () => {
+          if (player.mana >= move.cost) {
+            gameState.playerChoice = move;
+            endPlayerTurn();
+          }
+        });
+        attackButtons.appendChild(button);
+      });
+    }
+    
+    // Start timer for player turn
+    function startTimer() {
+      timerDisplay.textContent = gameState.timer;
+      gameState.timerInterval = setInterval(() => {
+        gameState.timer--;
+        timerDisplay.textContent = gameState.timer;
+        
+        if (gameState.timer <= 0) {
+          clearInterval(gameState.timerInterval);
+          // Auto-select first move if no choice made
+          gameState.playerChoice = gameState.selectedCharacter.moves[0];
+          endPlayerTurn();
+        }
+      }, 1000);
+    }
+    
+    // Move character
+    function moveCharacter(direction) {
+      if (!gameState.battleActive || gameState.currentTurn !== 'player') return;
+      
+      const positions = ["left", "middle", "right"];
+      const currentPlayerPos = gameState.selectedCharacter.position;
+      const currentIndex = positions.indexOf(currentPlayerPos);
+      let newIndex = currentIndex;
+      
+      if (direction === "left" && currentIndex > 0) newIndex = currentIndex - 1;
+      if (direction === "right" && currentIndex < 2) newIndex = currentIndex + 1;
+      
+      // Apply movement
+      gameState.selectedCharacter.position = positions[newIndex];
+      
+      // Apply screen shake for movement
+      battleScreen.classList.add('shake');
+      // FIXED: Properly remove shake class after animation
+      setTimeout(() => {
+        battleScreen.classList.remove('shake');
+      }, 500);
+      
+      // Update display
+      renderCharacterSprites();
+      updatePositionMarkers();
+      calculatePositionModifiers();
+      
+      // Deduct from timer for movement
+      if (gameState.timer > 1) {
+        gameState.timer--;
+        timerDisplay.textContent = gameState.timer;
+      }
+    }
+    
+    // Dash movement
+    function dash() {
+      if (!gameState.battleActive || gameState.currentTurn !== 'player') return;
+      if (gameState.selectedCharacter.mana < 5) {
+        showNotification("Not enough mana for dash!");
+        return;
+      }
+      
+      // Spend mana
+      gameState.selectedCharacter.mana -= 5;
+      updateHealthBars();
+      
+      // Move to far position
+      if (gameState.selectedCharacter.position === "left") {
+        gameState.selectedCharacter.position = "right";
+      } else if (gameState.selectedCharacter.position === "right") {
+        gameState.selectedCharacter.position = "left";
+      } else {
+        // From middle, move randomly
+        gameState.selectedCharacter.position = Math.random() > 0.5 ? "left" : "right";
+      }
+      
+      // Apply screen shake
+      battleScreen.classList.add('shake');
+      // FIXED: Properly remove shake class after animation
+      setTimeout(() => {
+        battleScreen.classList.remove('shake');
+      }, 500);
+      
+      // Update display
+      renderCharacterSprites();
+      updatePositionMarkers();
+      calculatePositionModifiers();
+      
+      // Deduct more from timer
+      if (gameState.timer > 2) {
+        gameState.timer -= 2;
+        timerDisplay.textContent = gameState.timer;
+      }
+    }
+    
+    // Calculate position modifiers
+    function calculatePositionModifiers() {
+      const positions = ["left", "middle", "right"];
+      const playerIndex = positions.indexOf(gameState.selectedCharacter.position);
+      const enemyIndex = positions.indexOf(gameState.currentEnemy.position); // FIXED: Use stored enemy
+      
+      const distance = Math.abs(playerIndex - enemyIndex);
+      
+      // Apply combat modifiers based on distance
+      gameState.positionModifiers = {
+        damageMod: distance === 0 ? 1.2 : distance === 1 ? 1.0 : 0.85,
+        dodgeChance: distance === 0 ? 0.1 : distance === 1 ? 0.25 : 0.4
+      };
+    }
+    
+    // Dodge attack - FIXED: Use battleAnimation element
+    function dodgeAttack() {
+      if (!gameState.dodgeWindowActive) return;
+      
+      gameState.dodgeWindowActive = false;
+      dodgeIndicator.style.display = 'none';
+      
+      // Reduce damage by 75%
+      gameState.dodgeActive = true;
+      playDodgeSound();
+      
+      // Show dodge success
+      battleAnimation.innerHTML = "←[DODGE]→";
+      setTimeout(() => {
+        battleAnimation.innerHTML = "";
+      }, 500);
+    }
+    
+    // End player turn
+    function endPlayerTurn() {
+      clearInterval(gameState.timerInterval);
+      if (!gameState.battleActive) return;
+      
+      const player = gameState.selectedCharacter;
+      const enemy = gameState.currentEnemy; // FIXED: Use stored enemy
+      const move = gameState.playerChoice;
+      
+      // Deduct mana
+      player.mana = Math.max(0, player.mana - move.cost);
+      
+      // Execute move - FIXED: Apply position modifiers consistently
+      let baseDamage = move.dmg + Math.floor(player.attack / 2) + Math.floor(Math.random() * 10) - 3;
+      let damage = Math.max(1, Math.floor(baseDamage * gameState.positionModifiers.damageMod));
+      
+      // Apply effects
+      let logMessage = `${player.name} used ${move.name}!`;
+      
+      if (move.stun && Math.random() > 0.7) {
+        logMessage += " It stunned the enemy!";
+        enemy.speed = Math.max(1, enemy.speed - 5);
+      }
+      
+      if (move.debuff === 'speed') {
+        logMessage += " Enemy speed reduced!";
+        enemy.speed = Math.max(1, enemy.speed - 3);
+      }
+      
+      if (move.hits > 1) {
+        damage = 0;
+        for (let i = 0; i < move.hits; i++) {
+          const hit = Math.floor(move.dmg / move.hits) + Math.floor(player.attack / 3) + Math.floor(Math.random() * 5) - 2;
+          damage += Math.max(1, Math.floor(hit * gameState.positionModifiers.damageMod));
+          // Track combo
+          gameState.comboCounter++;
+        }
+        logMessage += ` Hit ${move.hits} times!`;
+      } else {
+        // Single hit - reset combo if previous was not consecutive
+        gameState.comboCounter = 1;
+      }
+      
+      enemy.hp = Math.max(0, enemy.hp - damage);
+      logMessage += ` Dealt ${damage} damage!`;
+      
+      // Play sword sound
+      playSwordSound();
+      
+      // Update enemy sprite to attack stance
+      enemySprite.textContent = enemy.asciiSprites.attack.join('\n');
+      
+      gameState.battleLog.push(logMessage);
+      renderBattleLog();
+      updateHealthBars();
+      renderMoveButtons();
+      updateComboDisplay();
+      
+      // Check if enemy defeated
+      if (enemy.hp <= 0) {
+        endBattle(true);
+        return;
+      }
+      
+      // Enemy turn after delay
+      setTimeout(enemyTurn, 2000);
+    }
+    
+    // Enemy turn
+    function enemyTurn() {
+      if (!gameState.battleActive) return;
+      
+      const player = gameState.selectedCharacter;
+      const enemy = gameState.currentEnemy; // FIXED: Use stored enemy
+      
+      // Reset enemy sprite
+      enemySprite.textContent = enemy.asciiSprites.idle.join('\n');
+      
+      // AI movement (simple - move toward player)
+      const positions = ["left", "middle", "right"];
+      const playerIndex = positions.indexOf(player.position);
+      const enemyIndex = positions.indexOf(enemy.position);
+      
+      if (Math.random() > 0.6) { // 40% chance to move
+        if (playerIndex < enemyIndex && enemyIndex > 0) {
+          enemy.position = positions[enemyIndex - 1];
+        } else if (playerIndex > enemyIndex && enemyIndex < 2) {
+          enemy.position = positions[enemyIndex + 1];
+        }
+        updatePositionMarkers();
+      }
+      
+      // Activate dodge window
+      gameState.dodgeWindowActive = true;
+      dodgeIndicator.style.display = 'block';
+      calculatePositionModifiers();
+      
+      // Enemy AI: choose move
+      let move;
+      if (enemy.mana >= enemy.moves[1].cost && Math.random() > 0.7) {
+        move = enemy.moves[1]; // Special move
+      } else {
+        move = enemy.moves[0]; // Normal move
+      }
+      
+      // Check for trap effect (Tidal Warden's Aqua Prison)
+      if (move.trap) {
+        gameState.dodgeWindowActive = false;
+        dodgeIndicator.style.display = 'none';
+      }
+      
+      // Deduct mana
+      enemy.mana = Math.max(0, enemy.mana - move.cost);
+      
+      // Execute move after dodge window
+      setTimeout(() => {
+        // Handle dodge/trap effects
+        if (move.escape || move.trap) {
+          gameState.dodgeWindowActive = false;
+          dodgeIndicator.style.display = 'none';
+        }
+        
+        // Execute move - FIXED: Apply position modifiers consistently
+        let baseDamage = move.dmg + Math.floor(enemy.attack / 2) + Math.floor(Math.random() * 8) - 2;
+        let damage = Math.max(1, baseDamage);
+        
+        let logMessage = `${enemy.name} used ${move.name}!`;
+        
+        if (move.trap) {
+          logMessage += " Player trapped for 1 turn!";
+          damage = 0;
+          // Skip player turn next round
+          gameState.skipNextTurn = true;
+        } 
+        else if (move.escape) {
+          logMessage += " Phantom Fade! Can't dodge!";
+        } 
+        else if (gameState.dodgeActive) {
+          // Player dodged
+          damage = Math.floor(damage * 0.25); // 75% reduction
+          logMessage += " Player dodged! 75% damage reduction!";
+          gameState.dodgeActive = false;
+        } 
+        else {
+          // Apply dodge chance based on position
+          if (Math.random() < gameState.positionModifiers.dodgeChance) {
+            damage = Math.floor(damage * 0.5);
+            logMessage += " Player dodged! Half damage!";
+          }
+          gameState.comboCounter = 0; // Reset combo on being hit
+        }
+        
+        player.hp = Math.max(0, player.hp - damage);
+        logMessage += damage > 0 ? ` Took ${damage} damage!` : "";
+        
+        // Update player sprite to attack stance
+        const playerSpriteArr = player.evolved ? player.asciiSprites.evolvedAttack : player.asciiSprites.attack;
+        playerSprite.textContent = playerSpriteArr.join('\n');
+        
+        gameState.battleLog.push(logMessage);
+        renderBattleLog();
+        updateHealthBars();
+        updateComboDisplay();
+        
+        // Regenerate mana
+        player.mana = Math.min(player.maxMana, player.mana + 5);
+        enemy.mana = Math.min(enemy.maxMana, enemy.mana + 5);
+        updateHealthBars();
+        
+        // Check if player defeated
+        if (player.hp <= 0) {
+          endBattle(false);
+          return;
+        }
+        
+        // Reset player sprite after delay
+        setTimeout(() => {
+          renderCharacterSprites();
+        }, 1000);
+        
+        // Player turn again (or skip if trapped)
+        if (gameState.skipNextTurn) {
+          gameState.skipNextTurn = false;
+          setTimeout(enemyTurn, 2000);
+        } else {
+          setTimeout(() => {
+            gameState.currentTurn = 'player';
+            gameState.timer = 3;
+            gameState.dodgeActive = false;
+            startTimer();
+            renderMoveButtons();
+          }, 1500);
+        }
+      }, 1500);
+    }
+    
+    // End battle
+    function endBattle(playerWon) {
+      clearInterval(gameState.timerInterval);
+      gameState.battleActive = false;
+      gameState.dodgeWindowActive = false;
+      dodgeIndicator.style.display = 'none';
+      battleAnimation.innerHTML = ""; // Clear animation
+      
+      const player = gameState.selectedCharacter;
+      const enemy = gameState.currentEnemy; // FIXED: Use stored enemy
+      
+      // Reset to idle pose
+      renderCharacterSprites();
+      
+      if (playerWon) {
+        // Award gold
+        let goldReward = 25 + Math.floor(Math.random() * 15);
+        
+        // Extra gold for combos
+        if (gameState.comboCounter >= 3) {
+          const comboBonus = Math.floor(goldReward * (gameState.comboCounter / 10));
+          goldReward += comboBonus;
+          gameState.lastComboCount = gameState.comboCounter;
+        }
+        
+        gameState.gold += goldReward;
+        
+        // Update wins
+        player.wins++;
+        gameState.lastBattleResult = `Victory! Earned ${goldReward} gold!`;
+        
+        // Check boss unlock
+        checkBossUnlock();
+      } else {
+        gameState.lastBattleResult = "Defeat! Try again!";
+        gameState.lastComboCount = 0;
+      }
+      
+      updateGoldCounter();
+      updateCharacterStats();
+      saveGame();
+      
+      // Show result after delay
+      setTimeout(() => {
+        showNotification(gameState.lastBattleResult);
+      }, 2500);
+    }
+    
+    // Generate battle replay
+    function generateBattleReplay() {
+      if (!gameState.lastBattleResult) {
+        showNotification("Complete a battle first!");
+        return;
+      }
+      
+      const player = gameState.selectedCharacter;
+      const enemyName = gameState.currentEnemy.name; // FIXED: Use stored enemy
+      const comboText = gameState.lastComboCount >= 3 ? `Final combo: x${gameState.lastComboCount}! 🔥` : "";
+      
+      const replay = `[NULLIFIER CLASH] I defeated ${enemyName} with ${player.name}! 
+${comboText} PLAY NOW: [link] #StickFighter`;
+      
+      // Copy to clipboard
+      navigator.clipboard.writeText(replay).then(() => {
+        showNotification("Battle replay copied to clipboard!");
+      }).catch(() => {
+        showNotification("Failed to copy replay");
+      });
+    }
+    
+    // Save game
+    function saveGame() {
+      localStorage.setItem('nullifierStickFighter', JSON.stringify(gameState));
+    }
+    
+    // Initialize game
+    window.addEventListener('load', init);
+    
+    // Auto-save
+    setInterval(saveGame, 30000);
+  </script>
+</body>
+</html>
